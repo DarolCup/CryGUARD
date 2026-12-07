@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="152" viewBox="0 0 640 152" role="img" aria-labelledby="title desc">
+  <title id="title">CryGuard</title>
+  <desc id="desc">Purple shield with a tear and the CryGuard wordmark</desc>
+  <rect width="640" height="152" rx="24" fill="#211f2a"/>
+  <path d="M80 24 120 40v33c0 25-18 43-40 56-22-13-40-31-40-56V40z" fill="#9680f2"/>
+  <path d="M80 38 107 49v24c0 18-12 32-27 42-15-10-27-24-27-42V49z" fill="#302a43"/>
+  <path d="M80 54c-5 8-15 18-15 27a15 15 0 0 0 30 0c0-9-10-19-15-27z" fill="#e9e1ff"/>
+  <text x="151" y="100" fill="#f3eefb" font-family="Inter,DejaVu Sans,Arial,sans-serif" font-size="64" font-weight="700" letter-spacing="-2">CryGuard</text>
+</svg>

@@ -28,6 +28,7 @@ install:
 	install -Dm644 packaging/io.github.cryguard.Linux.desktop $(DESTDIR)$(PREFIX)/share/applications/io.github.cryguard.Linux.desktop
 	install -Dm644 packaging/io.github.cryguard.policy $(DESTDIR)$(PREFIX)/share/polkit-1/actions/io.github.cryguard.policy
 	if [ -f ../README.md ]; then install -Dm644 ../README.md $(DESTDIR)$(PREFIX)/share/doc/cryguard/README.md; else install -Dm644 README.md $(DESTDIR)$(PREFIX)/share/doc/cryguard/README.md; fi
+	if [ -f ../docs/assets/cryguard.svg ]; then install -Dm644 ../docs/assets/cryguard.svg $(DESTDIR)$(PREFIX)/share/doc/cryguard/docs/assets/cryguard.svg; fi
 	install -Dm644 README.md $(DESTDIR)$(PREFIX)/share/doc/cryguard/linux/README.md
 	install -m644 LICENSE THIRD_PARTY_NOTICES.md $(DESTDIR)$(PREFIX)/share/doc/cryguard/
 	install -m644 LICENSE THIRD_PARTY_NOTICES.md $(DESTDIR)$(PREFIX)/share/doc/cryguard/linux/
