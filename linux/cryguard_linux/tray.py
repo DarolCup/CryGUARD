@@ -56,14 +56,14 @@ def launch(autostart=False):
             self.message.set_sensitive(False)
             self.menu.append(self.message)
             self.menu.append(Gtk.SeparatorMenuItem())
-            self.actions = []
-            for label, command in (("Включить защиту", "start"),
-                                   ("Отключить защиту", "off"),
-                                   ("Обновить адреса ИИ", "refresh")):
-                item = Gtk.MenuItem(label=label)
-                item.connect("activate", lambda _, cmd=command: self.action(cmd))
-                self.actions.append(item)
-                self.menu.append(item)
+            self.toggle = Gtk.MenuItem(label="Проверка состояния…")
+            self.toggle.set_sensitive(False)
+            self.toggle.connect("activate", self.toggle_clicked)
+            self.menu.append(self.toggle)
+            refresh = Gtk.MenuItem(label="Обновить адреса ИИ")
+            refresh.connect("activate", lambda *_: self.action("refresh"))
+            self.menu.append(refresh)
+            self.actions = [self.toggle, refresh]
             window = Gtk.MenuItem(label="Открыть окно")
             window.connect("activate", lambda *_: subprocess.Popen(["/usr/bin/cryguard", "gui"]))
             self.menu.append(window)
@@ -90,11 +90,28 @@ def launch(autostart=False):
             try:
                 data = control.status()
                 icon, label = presentation(data)
+                self.toggle.set_label("Выключить защиту" if data["enabled"] else "Включить защиту")
+                self.toggle.set_sensitive(True)
             except Exception as exc:
                 icon, label = "cryguard-unknown", f"Ошибка: {exc}"
+                self.toggle.set_label("Состояние защиты недоступно")
+                self.toggle.set_sensitive(False)
             self.indicator.set_icon_full(icon, label)
             self.info.set_label(label)
             return True
+
+        def toggle_clicked(self, *_):
+            if self.busy:
+                return
+            try:
+                # Re-read state in case it changed through the CLI or window
+                # since the last periodic menu update.
+                enabled = control.status()["enabled"]
+            except Exception as exc:
+                self.message.set_label(str(exc))
+                self.poll()
+                return
+            self.action("off" if enabled else "start")
 
         def action(self, command):
             if self.busy:

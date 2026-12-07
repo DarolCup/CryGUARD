@@ -71,19 +71,30 @@ def main():
             directory = Path(directory)
             calls = directory / "calls.json"
             calls.write_text("[]")
+            state = directory / "state.json"
+            state.write_text('{"enabled":true}')
             code = f"""
 import json, subprocess
 from pathlib import Path
 from cryguard_linux import tray
 calls = Path({str(calls)!r})
+state = Path({str(state)!r})
 original = subprocess.run
 def run(args, **kwargs):
     if args[0] == '/usr/bin/pkexec':
         log = json.loads(calls.read_text()); log.append(args[-1]); calls.write_text(json.dumps(log))
-        return subprocess.CompletedProcess(args, 126 if args[-1] == 'off' else 0, '', 'Авторизация отменена' if args[-1] == 'off' else '')
+        cancelled = len(log) == 1 and args[-1] == 'off'
+        if not cancelled and args[-1] in ('off','start'):
+            state.write_text(json.dumps(dict(enabled=args[-1] == 'start')))
+        return subprocess.CompletedProcess(args, 126 if cancelled else 0, '', 'Авторизация отменена' if cancelled else '')
     return original(args, **kwargs)
 subprocess.run = run
-tray.control.status = lambda: dict(enabled=True,daemon_active=True,recently_verified=True,tunnels_up=['happ-test'],mode='ai')
+def status():
+    value = json.loads(state.read_text())
+    if value.get('error'):
+        raise RuntimeError('Test status unavailable')
+    return dict(enabled=value['enabled'],daemon_active=True,recently_verified=True,tunnels_up=['happ-test'],mode='ai')
+tray.control.status = status
 tray.session.start_polkit_fallback = lambda: None
 tray.launch()
 """
@@ -113,26 +124,50 @@ tray.launch()
                 return result
 
             labels = layout()
-            for label in ("Включить защиту", "Отключить защиту", "Полностью остановить и выйти", "Открыть окно"):
+            for label in ("Выключить защиту", "Полностью остановить и выйти", "Открыть окно"):
                 assert label in labels, labels
+            assert "Включить защиту" not in labels, labels
+            assert "Отключить защиту" not in labels, labels
+            toggle_id = labels["Выключить защиту"]
             assert properties["IconName"] == "cryguard-tunnel", properties
 
             def click(label):
+                current = layout()
                 bus.call_sync(sender, menu_path, "com.canonical.dbusmenu", "Event",
-                              GLib.Variant("(isvu)", (labels[label], "clicked", GLib.Variant("s", ""), 0)),
+                              GLib.Variant("(isvu)", (current[label], "clicked", GLib.Variant("s", ""), 0)),
                               None, Gio.DBusCallFlags.NONE, 5000, None)
 
-            click("Отключить защиту")
+            click("Выключить защиту")
             wait_for(lambda: "Авторизация отменена" in layout(), "cancelled authentication displayed")
             assert tray.poll() is None, "Tray exited after cancellation"
+            assert layout()["Выключить защиту"] == toggle_id
+            assert "Включить защиту" not in layout()
+            click("Выключить защиту")
+            wait_for(lambda: "Включить защиту" in layout(), "toggle reflects disabled protection")
+            assert layout()["Включить защиту"] == toggle_id
+            assert "Выключить защиту" not in layout()
             click("Включить защиту")
-            wait_for(lambda: "Готово" in layout(), "successful start")
+            wait_for(lambda: "Выключить защиту" in layout(), "toggle reflects enabled protection")
+            assert layout()["Выключить защиту"] == toggle_id
+            assert "Включить защиту" not in layout()
+            # The same item also follows changes made outside the tray.
+            state.write_text('{"enabled":false}')
+            wait_for(lambda: "Включить защиту" in layout(), "external state change")
+            assert layout()["Включить защиту"] == toggle_id
+            state.write_text('{"enabled":false,"error":true}')
+            wait_for(lambda: "Состояние защиты недоступно" in layout(), "unavailable state disables toggle")
+            toggle_props = bus.call_sync(sender, menu_path, "com.canonical.dbusmenu", "GetProperty",
+                                         GLib.Variant("(is)", (toggle_id, "enabled")), None,
+                                         Gio.DBusCallFlags.NONE, 5000, None).unpack()[0]
+            assert toggle_props is False, toggle_props
+            state.write_text('{"enabled":false}')
+            wait_for(lambda: "Включить защиту" in layout(), "recovery after status error")
             click("Полностью остановить и выйти")
             wait_for(lambda: tray.poll() is not None, "full exit")
             assert tray.returncode == 0, tray.returncode
-            assert json.loads(calls.read_text()) == ["off", "start", "stop"]
+            assert json.loads(calls.read_text()) == ["off", "off", "start", "stop"]
             assert (directory / "config/cryguard/tray-disabled").exists()
-            print("PASS: real tray registration, menu, cancelled authorization, start, full stop and persistent autostart suppression")
+            print("PASS: single toggle, cancellation, both directions, external state, status failure/recovery, full stop and autostart suppression")
     finally:
         if tray is not None and tray.poll() is None:
             tray.terminate()

@@ -58,7 +58,9 @@ if [[ -n ${WAYLAND_DISPLAY:-}${DISPLAY:-} && -n ${DBUS_SESSION_BUS_ADDRESS:-} ]]
     if (( ${#cryguard_session_vars[@]} )); then
         systemctl --user import-environment "${cryguard_session_vars[@]}"
     fi
-    systemctl --user enable --now cryguard-tray.service
+    systemctl --user enable cryguard-tray.service
+    # An already running Python tray retains its old code after a package update.
+    systemctl --user restart cryguard-tray.service
 else
     echo 'No desktop session detected. The daemon is running; tray will start at graphical login.'
     systemctl --user enable cryguard-tray.service

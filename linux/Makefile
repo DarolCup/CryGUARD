@@ -33,4 +33,4 @@ install:
 	install -Dm644 tests/integration_netns.py $(DESTDIR)$(PREFIX)/share/cryguard/tests/integration_netns.py
 
 dist:
-	git archive --format=tar.gz --prefix=cryguard-linux-0.2.0/ HEAD:linux > cryguard-linux-0.2.0.tar.gz
+	git archive --format=tar.gz --prefix=cryguard-linux-0.2.1/ HEAD:linux > cryguard-linux-0.2.1.tar.gz
