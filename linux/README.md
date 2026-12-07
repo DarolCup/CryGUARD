@@ -39,6 +39,8 @@ protected_uids = []
 
 Изменения подхватываются монитором за 5 секунд; немедленно применить можно через `sudo systemctl reload cryguard.service`. Ошибка нового конфига оставляет старые правила и отображается как неподтверждённое состояние.
 
+После добавления реальных транспортных адресов VPN переключить режим можно в окне или командами `sudo cryguard mode all` и `sudo cryguard start`. Вернуться к выборочной защите: `sudo cryguard mode ai`. В `all` прямой DNS, LAN и SSH тоже закрыты; подключение клиента к серверу должно работать без внешнего DNS. Не включай этот режим из удалённой сессии без доступа к локальной консоли.
+
 ## Туннели и сетевые правила
 
 В nftables используется **одна собственная таблица `inet cryguard`**. Цепочка `postrouting` типа `filter`, приоритет `110`, проверяет конечный выходной интерфейс после обычных изменений маршрута и SNAT. Она охватывает исходящий и пересылаемый через стек хоста IP-трафик.
@@ -95,6 +97,21 @@ After=cryguard.service
 ```
 
 `journalctl -u cryguard -u cryguard-watch -u cryguard-refresh -b` — системная часть. `journalctl --user -u cryguard-tray -b` — значок. Пакет сохраняет конфиг через механизм backup pacman, кэш остаётся при удалении.
+
+## Восстановление и удаление
+
+Обычное отключение: `sudo cryguard off`. Полная остановка системных служб: `sudo cryguard stop`.
+
+Если приложение не запускается, в локальной консоли останови монитор и удали только таблицу CryGuard:
+
+```bash
+sudo systemctl disable --now cryguard-watch.service cryguard-refresh.timer cryguard-refresh.service cryguard.service
+sudo nft delete table inet cryguard
+```
+
+Если таблицы уже нет, последняя команда сообщит `No such file or directory`. Не используй `nft flush ruleset`: он удаляет чужие правила. После восстановления приложения выполни `sudo cryguard off`, чтобы сбросить сохранённое включение перед повторным запуском служб.
+
+Удаление: `sudo cryguard stop && sudo pacman -Rns cryguard-linux`. Если вручную добавлял зависимость NetworkManager от CryGuard, сначала убери этот drop-in и выполни `sudo systemctl daemon-reload`. Кэш `/var/lib/cryguard` остаётся для переустановки.
 
 ## Разработка и проверка
 
