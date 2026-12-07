@@ -22,7 +22,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="CryGuard: VPN kill switch для Arch-based / CachyOS")
     parser.add_argument("--version", action="version", version=__version__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for command in ("on", "off", "start", "stop", "apply", "watch", "refresh", "gui", "tunnels", "waybar", "self-test"):
+    for command in ("on", "off", "start", "stop", "apply", "watch", "refresh", "gui", "tunnels", "waybar", "self-test", "setup-niri"):
         commands.add_parser(command)
     commands.add_parser("tray").add_argument("--autostart", action="store_true")
     commands.add_parser("doctor").add_argument("--json", action="store_true")
@@ -36,6 +36,9 @@ def main(argv=None):
         if args.command == "gui":
             from .gui import launch
             launch()
+        elif args.command == "setup-niri":
+            from .niri import configure
+            print(configure())
         elif args.command == "tray":
             from .tray import launch
             launch(args.autostart)

@@ -31,10 +31,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install current Arch dependencies
-        run: pacman -Syu --noconfirm python nftables iproute2 gtk4 python-gobject polkit polkit-gnome libappindicator dbus
+        run: pacman -Syu --noconfirm python nftables iproute2 gtk4 python-gobject polkit polkit-gnome libappindicator dbus niri
       - run: make test
       - name: Real AppIndicator and DBusMenu smoke test
         run: make tray-test
+      - name: GTK4 window and close button smoke test
+        run: make gui-test
       - name: Validate installer syntax
         run: bash -n install.sh && bash install.sh --help
       - name: Build Arch package as an unprivileged user

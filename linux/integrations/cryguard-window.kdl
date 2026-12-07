@@ -1,0 +1,9 @@
+// Managed by CryGuard: only this application's window.
+window-rule {
+    match app-id="^io[.]github[.]cryguard[.]Linux$"
+    open-floating true
+    open-maximized false
+    open-fullscreen false
+    default-column-width { fixed 820; }
+    default-window-height { fixed 540; }
+}

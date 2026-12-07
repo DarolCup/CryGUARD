@@ -128,6 +128,7 @@ tray.launch()
                 assert label in labels, labels
             assert "Включить защиту" not in labels, labels
             assert "Отключить защиту" not in labels, labels
+            assert not any("Скрыть значок" in label for label in labels), labels
             toggle_id = labels["Выключить защиту"]
             assert properties["IconName"] == "cryguard-tunnel", properties
 

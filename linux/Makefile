@@ -1,7 +1,7 @@
 DESTDIR ?=
 PREFIX = /usr
 
-.PHONY: test integration tray-test install dist
+.PHONY: test integration tray-test gui-test install dist
 test:
 	python3 -m unittest discover -s tests -p 'test_*.py' -v
 
@@ -10,6 +10,9 @@ integration:
 
 tray-test:
 	dbus-run-session -- python3 tests/tray_smoke.py
+
+gui-test:
+	dbus-run-session -- python3 tests/gui_smoke.py
 
 install:
 	install -Dm755 bin/cryguard $(DESTDIR)$(PREFIX)/bin/cryguard
@@ -33,4 +36,4 @@ install:
 	install -Dm644 tests/integration_netns.py $(DESTDIR)$(PREFIX)/share/cryguard/tests/integration_netns.py
 
 dist:
-	git archive --format=tar.gz --prefix=cryguard-linux-0.2.1/ HEAD:linux > cryguard-linux-0.2.1.tar.gz
+	git archive --format=tar.gz --prefix=cryguard-linux-0.3.0/ HEAD:linux > cryguard-linux-0.3.0.tar.gz

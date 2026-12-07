@@ -1,6 +1,6 @@
 # Local package: run makepkg -si in CryGUARD/linux.
 pkgname=cryguard-linux
-pkgver=0.2.1
+pkgver=0.3.0
 pkgrel=1
 pkgdesc='VPN kill switch for Arch-based desktops: daemon, system tray and automatic TUN support'
 arch=('any')

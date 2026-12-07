@@ -1,4 +1,5 @@
 // Добавь содержимое binds в УЖЕ существующий блок binds config.kdl.
+// Float и размер 820x540 настраиваются командой: cryguard setup-niri
 // Для bare niri без автозапуска графической сессии:
 // spawn-at-startup "cryguard" "tray" "--autostart"
 binds {

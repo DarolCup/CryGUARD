@@ -13,6 +13,8 @@ sudo cryguard start
 cryguard tray
 ```
 
+Для плавающего окна в niri выполни `cryguard setup-niri` без sudo. Установщик одной командой делает это сам в сессии niri. В конфиг добавляется include на `cryguard-window.kdl`, содержащий точное совпадение app-id и `open-floating true`, размер 820×540. Перед изменением сохраняется резервная копия, после выполняется `niri validate`; отклонённые изменения откатываются. Пример правила: [`integrations/cryguard-window.kdl`](integrations/cryguard-window.kdl).
+
 `makepkg` выполняется обычным пользователем. PKGBUILD собирает локальное содержимое `linux/`, не использует AUR. Пакет устанавливает файлы; при ручной установке службы сами не включаются. Команда `start` включает их и защиту. `off` сохраняет OFF, оставляя daemon; `stop` сохраняет OFF, останавливает и отключает системные службы.
 
 ## Конфигурация
@@ -102,6 +104,7 @@ After=cryguard.service
 make test          # конфиг, ошибки, транзакции состояния, жизненный цикл служб
 make integration   # nftables/TUN/маршруты + реальный процесс daemon в новой сети
 make tray-test     # реальный AppIndicator/DBusMenu в отдельной D-Bus-сессии
+make gui-test      # реальное GTK4-окно: переключение, ошибки и крестик
 makepkg -f         # сборка пакета без установки
 ```
 
@@ -111,6 +114,6 @@ makepkg -f         # сборка пакета без установки
 
 CI в `../.github/workflows/linux.yml`: сетевые тесты на Linux runner и отдельный job на текущем Arch Linux для unit-тестов, протокола трея, сборки пакета и проверки определений systemd. Это не тест полноценной загрузки Arch в виртуальной машине и не проверка реального удалённого сервера VPN.
 
-Модули: `core.py` — правила и конфиг; `control.py` — состояние/DNS/monitor; `services.py` — lifecycle systemd; `tray.py` — индикатор; `session.py` — пользовательский автозапуск; `doctor.py` — диагностика; `gui.py` — окно; `cli.py` — команды.
+Модули: `core.py` — правила и конфиг; `control.py` — состояние/DNS/monitor; `services.py` — lifecycle systemd; `tray.py` — индикатор; `session.py` — пользовательский автозапуск; `doctor.py` — диагностика; `gui.py` — окно; `niri.py` — установка float-правила; `cli.py` — команды.
 
 [MIT](LICENSE), [атрибуция оригинала](THIRD_PARTY_NOTICES.md). Исходный Windows-проект сохранён в `../windows/`; Linux-бэкенд реализован отдельно.

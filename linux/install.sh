@@ -42,6 +42,10 @@ git clone --depth 1 --branch main --single-branch https://github.com/DarolCup/Cr
 cd "$cryguard_install_dir/repo/linux"
 makepkg --syncdeps --install --noconfirm
 
+if [[ -n ${NIRI_SOCKET:-} || ${XDG_CURRENT_DESKTOP:-} == *niri* ]]; then
+    /usr/bin/cryguard setup-niri
+fi
+
 if [[ ${1:-} == --no-start ]]; then
     echo 'Installed, not started. Use: sudo cryguard start; cryguard tray'
     exit 0
