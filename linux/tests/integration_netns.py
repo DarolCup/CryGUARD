@@ -184,6 +184,56 @@ class NetworkTests(unittest.TestCase):
             finally:
                 core.STATE_DIR, core.RUN_DIR, core.CONFIG = old_state, old_run, old_config
 
+    def test_daemon_restart_repairs_rules_and_crash_keeps_them(self):
+        with tempfile.TemporaryDirectory() as directory:
+            directory = Path(directory)
+            (directory / "config.toml").write_text("wireguard = true\n")
+            (directory / "state").mkdir()
+            (directory / "state/state.json").write_text('{"enabled":true,"mode":"ai"}')
+            (directory / "state/addresses.json").write_text('["198.51.100.25"]')
+            code = (
+                f"import sys; sys.path.insert(0,{str(Path(core.__file__).resolve().parents[1])!r}); "
+                "from pathlib import Path; from cryguard_linux import core,control; "
+                f"base=Path({str(directory)!r}); core.CONFIG=base/'config.toml'; "
+                "core.STATE_DIR=base/'state'; core.RUN_DIR=base/'run'; control.watch()"
+            )
+
+            def wait_for(predicate):
+                deadline = time.monotonic() + 8
+                while time.monotonic() < deadline:
+                    if predicate():
+                        return
+                    time.sleep(0.05)
+                self.fail("Daemon did not reconcile within 8 seconds")
+
+            daemon = subprocess.Popen([sys.executable, "-c", code])
+            try:
+                wait_for(lambda: core.current_table() is not None)
+                core.nft(["delete", "table", "inet", core.TABLE])
+                wait_for(lambda: core.current_table() is not None)
+                daemon.kill()
+                daemon.wait(timeout=3)
+                self.assertIsNotNone(core.current_table())
+                before = dropped()
+                udp("198.51.100.25")
+                self.assertEqual(dropped(), before + 1)
+                # Restart loads persistent state and checks the existing rules.
+                health = directory / "run/health.json"
+                health.unlink(missing_ok=True)
+                daemon = subprocess.Popen([sys.executable, "-c", code])
+                wait_for(health.exists)
+                self.assertTrue(json.loads(health.read_text())["enabled"])
+                # Off remains off across another daemon restart.
+                daemon.terminate()
+                daemon.wait(timeout=3)
+                (directory / "state/state.json").write_text('{"enabled":false,"mode":"ai"}')
+                daemon = subprocess.Popen([sys.executable, "-c", code])
+                wait_for(lambda: core.current_table() is None)
+            finally:
+                if daemon.poll() is None:
+                    daemon.terminate()
+                    daemon.wait(timeout=3)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -1,11 +1,10 @@
 post_install() {
   echo 'CryGuard installed, protection is OFF. Read /usr/share/doc/cryguard/README.md.'
-  echo 'systemctl enable --now cryguard.service cryguard-watch.service cryguard-refresh.timer'
-  echo 'Then: sudo cryguard refresh && sudo cryguard on'
+  echo 'Start: sudo cryguard start; cryguard tray'
+  echo 'Pause: sudo cryguard off. Full stop: sudo cryguard stop'
 }
 
 pre_remove() {
   # Best effort; pacman may continue removal even when a scriptlet fails.
-  /usr/bin/cryguard off || return 1
-  systemctl disable --now cryguard-refresh.timer cryguard-watch.service cryguard.service || true
+  /usr/bin/cryguard stop || return 1
 }

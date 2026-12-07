@@ -22,3 +22,26 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y nftables iproute2
       - name: Isolated network integration tests
         run: sudo unshare --net "${pythonLocation}/bin/python3" tests/integration_netns.py
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install current Arch dependencies
+        run: pacman -Syu --noconfirm python nftables iproute2 gtk4 python-gobject polkit polkit-gnome libappindicator dbus
+      - run: make test
+      - name: Real AppIndicator and DBusMenu smoke test
+        run: make tray-test
+      - name: Validate installer syntax
+        run: bash -n install.sh && bash install.sh --help
+      - name: Build Arch package as an unprivileged user
+        run: |
+          useradd --create-home builder
+          chown -R builder:builder "$GITHUB_WORKSPACE"
+          runuser -u builder -- makepkg --noconfirm
+      - name: Verify installed systemd unit definitions
+        run: |
+          systemd-analyze verify --root="$PWD/pkg/cryguard-linux" --man=no /usr/lib/systemd/system/cryguard.service /usr/lib/systemd/system/cryguard-watch.service /usr/lib/systemd/system/cryguard-refresh.service /usr/lib/systemd/system/cryguard-refresh.timer

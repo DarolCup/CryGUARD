@@ -130,6 +130,7 @@ def refresh():
 
 
 def status():
+    from . import services
     wanted = state()
     health = read_json(core.RUN_DIR / "health.json", {})
     recent = 0 <= time.time() - health.get("checked_at", 0) <= 15
@@ -139,6 +140,7 @@ def status():
     config = core.load_config()
     up = [link["name"] for link in links if link["up"] and (link["kind"] == "tun" or config.wireguard)]
     return {**wanted, "recently_verified": bool(verified), "tunnels_up": up,
+            "daemon_active": services.active(),
             "vpn_connectivity_verified": False, "error": health.get("error"),
             "cached_addresses": len(read_json(core.STATE_DIR / "addresses.json", []))}
 

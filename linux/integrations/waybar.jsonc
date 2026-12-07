@@ -1,7 +1,8 @@
-// В существующем config.jsonc добавь "custom/cryguard" в modules-right,
+// Для значка с меню достаточно добавить "tray" в modules-right.
+// Для дополнительного текста в существующем config.jsonc добавь "custom/cryguard" в modules-right,
 // а описание модуля ниже — на верхний уровень объекта.
 {
-  "modules-right": ["custom/cryguard"],
+  "modules-right": ["tray", "custom/cryguard"],
   "custom/cryguard": {
     "exec": "cryguard waybar",
     "return-type": "json",

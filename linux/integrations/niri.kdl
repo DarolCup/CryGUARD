@@ -1,7 +1,10 @@
 // Добавь содержимое binds в УЖЕ существующий блок binds config.kdl.
+// Для bare niri без автозапуска графической сессии:
+// spawn-at-startup "cryguard" "tray" "--autostart"
 binds {
     Mod+Shift+G { spawn "cryguard" "gui"; }
 }
+// Для значка добавь "tray" в modules-right существующего конфига Waybar.
 // Если Waybar и polkit-агент уже запущены оболочкой/UWSM, второй запуск не нужен.
 // spawn-at-startup "waybar"
 // Пример для пакета polkit-gnome:

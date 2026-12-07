@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CryGuard Tray
+Comment=VPN protection status and controls
+Exec=cryguard tray --autostart
+Icon=cryguard-tunnel
+Terminal=false
+X-GNOME-Autostart-enabled=true

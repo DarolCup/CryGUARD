@@ -3,7 +3,7 @@
 import subprocess
 import threading
 
-from . import control
+from . import control, session
 
 
 def launch():
@@ -16,11 +16,13 @@ def launch():
             super().__init__(application_id="io.github.cryguard.Linux")
             self.busy = False
             self.snapshot = None
+            self.agent = None
 
         def do_activate(self):
             if self.get_active_window():
                 self.get_active_window().present()
                 return
+            self.agent = session.start_polkit_fallback()
             window = Gtk.ApplicationWindow(application=self, title="CryGuard Linux")
             window.set_default_size(480, 430)
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18)
@@ -48,6 +50,9 @@ def launch():
             self.refresh = Gtk.Button(label="Обновить адреса ИИ")
             self.refresh.connect("clicked", lambda *_: self.action("refresh"))
             box.append(self.refresh)
+            self.stop = Gtk.Button(label="Полностью остановить и выйти")
+            self.stop.connect("clicked", lambda *_: self.action("stop"))
+            box.append(self.stop)
             note = Gtk.Label(label="Все TUN распознаются автоматически. Наличие TUN не подтверждает связь с VPN. Для режима «Весь трафик» сначала укажи VPN-сервер в конфиге.", xalign=0, wrap=True)
             note.add_css_class("dim-label")
             box.append(note)
@@ -56,6 +61,10 @@ def launch():
             self.poll()
             GLib.timeout_add_seconds(2, self.poll)
             window.present()
+
+        def do_shutdown(self):
+            session.stop_polkit_fallback(self.agent)
+            Gtk.Application.do_shutdown(self)
 
         def poll(self):
             if self.busy:
@@ -75,7 +84,7 @@ def launch():
                 else:
                     title = "Защита включена · TUN отсутствует"
                 self.label.set_text(title)
-                self.details.set_text(f"Интерфейсы: {', '.join(data['tunnels_up']) or '—'}\nАдресов в кэше: {data['cached_addresses']}\nСвязность VPN не проверялась")
+                self.details.set_text(f"Daemon: {'работает' if data['daemon_active'] else 'остановлен'}\nИнтерфейсы: {', '.join(data['tunnels_up']) or '—'}\nАдресов в кэше: {data['cached_addresses']}\nСвязность VPN не проверялась")
             except Exception as exc:
                 self.label.set_text("Не удалось прочитать состояние")
                 self.message.set_text(str(exc))
@@ -83,7 +92,7 @@ def launch():
 
         def toggle_clicked(self, *_):
             if self.snapshot:
-                self.action("off" if self.snapshot["enabled"] else "on")
+                self.action("off" if self.snapshot["enabled"] else "start")
 
         def mode_changed(self, *_):
             selected = "ai" if self.mode.get_selected() == 0 else "all"
@@ -94,7 +103,7 @@ def launch():
             if self.busy:
                 return
             self.busy = True
-            for widget in (self.toggle, self.mode, self.refresh):
+            for widget in (self.toggle, self.mode, self.refresh, self.stop):
                 widget.set_sensitive(False)
             self.message.set_text("Ожидание авторизации / выполнение…")
 
@@ -103,15 +112,23 @@ def launch():
                     result = subprocess.run(["/usr/bin/pkexec", "/usr/bin/cryguard", *args],
                                             capture_output=True, text=True, timeout=180)
                     message = "Готово" if result.returncode == 0 else (result.stderr.strip() or "Авторизация отменена")
+                    success = result.returncode == 0
                 except Exception as exc:
-                    message = str(exc)
-                GLib.idle_add(done, message)
+                    success, message = False, str(exc)
+                GLib.idle_add(done, message, success)
 
-            def done(message):
+            def done(message, success):
                 self.busy = False
-                for widget in (self.toggle, self.mode, self.refresh):
+                for widget in (self.toggle, self.mode, self.refresh, self.stop):
                     widget.set_sensitive(True)
                 self.message.set_text(message)
+                if success and args == ("stop",):
+                    from . import session
+                    try:
+                        session.request_tray_quit()
+                    finally:
+                        self.quit()
+                    return False
                 self.poll()
                 return False
 

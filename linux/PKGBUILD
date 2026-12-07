@@ -1,12 +1,12 @@
-# Local package: run makepkg -si in the repository root.
+# Local package: run makepkg -si in CryGUARD/linux.
 pkgname=cryguard-linux
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
-pkgdesc='VPN kill switch for CachyOS, niri and all Linux TUN interfaces'
+pkgdesc='VPN kill switch for Arch-based desktops: daemon, system tray and automatic TUN support'
 arch=('any')
 license=('MIT')
-depends=('python>=3.11' 'nftables' 'iproute2' 'glibc' 'gtk4' 'python-gobject' 'polkit')
-optdepends=('waybar: panel status' 'polkit-gnome: authentication agent for niri')
+depends=('python>=3.11' 'nftables' 'iproute2' 'glibc' 'gtk4' 'python-gobject' 'polkit' 'polkit-gnome' 'libappindicator')
+optdepends=('waybar: panel status')
 backup=('etc/cryguard/config.toml')
 install=packaging/arch/cryguard.install
 source=()

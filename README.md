@@ -1,205 +1,190 @@
-# CryGUARD — Linux / CachyOS + niri
+# CryGUARD for Arch-based Linux
 
-Это **форк [CryAdmin/CryGUARD](https://github.com/CryAdmin/CryGUARD)** с Linux-версией для CachyOS / Arch Linux и niri. История оригинала, Windows-код и его лицензия сохранены. Linux-реализация добавлена в отдельный каталог [`linux/`](linux/).
+**VPN kill switch для Arch Linux, CachyOS, EndeavourOS и Manjaro с systemd.**
 
-## Linux
+CryGUARD блокирует выбранный трафик вне VPN. Работает в фоне как системная служба, а значок в системном трее позволяет включить защиту, отключить её или полностью остановить программу. Поддерживаются **Happ и любые Linux TUN-интерфейсы**, без настройки имён `happ-xray`, `tun0` и т. п.; дополнительно поддерживается WireGuard.
 
-**[Полная инструкция для Linux → linux/README.md](linux/README.md)**
+Это форк [CryAdmin/CryGUARD](https://github.com/CryAdmin/CryGUARD) с собственным Linux-бэкендом на nftables. Основная платформа этого форка — Arch-based Linux. Исходная история и лицензия сохранены.
 
-- Happ и любые TUN-интерфейсы распознаются по типу ядра, без настройки имени.
-- nftables: IPv4/IPv6, выборочный режим `ai` и строгий `all`.
-- GTK4 на Wayland, CLI, модуль Waybar и службы systemd.
-- PKGBUILD для установки в CachyOS / Arch Linux.
+## Установить одной командой
+
+Выполни **обычным пользователем в терминале своей графической сессии**:
 
 ```bash
-git clone https://github.com/DarolCup/CryGUARD.git
-cd CryGUARD/linux
-sudo pacman -S --needed base-devel python nftables iproute2 gtk4 python-gobject polkit
-makepkg -si
-sudo systemctl enable --now cryguard.service cryguard-watch.service cryguard-refresh.timer
-sudo cryguard refresh
-sudo cryguard on
-cryguard gui
+curl -fsSL https://raw.githubusercontent.com/DarolCup/CryGUARD/main/linux/install.sh | bash
 ```
 
-По умолчанию используется `ai`: он блокирует известные адреса сервисов, но не гарантирует покрытие всех меняющихся IP/CDN. Для строгого режима `all` сначала укажи транспортные IP/порты своего VPN-сервера в `/etc/cryguard/config.toml`. Подробности, настройка Happ, niri/Waybar и аварийное отключение — в [Linux README](linux/README.md).
+Скрипт запросит пароль sudo, установит зависимости из репозиториев дистрибутива, соберёт и установит пакет через `makepkg`, включит системные службы и запустит значок в трее. По умолчанию включается режим **`ai`**. Повторный запуск обновляет пакет и сохраняет конфигурацию и выбранный режим. Нужны интернет, `curl`, `sudo`, `pacman` и systemd; AUR-хелпер не требуется. При ошибке сборки/загрузки/DNS скрипт сообщает об ошибке, а не пишет, что защита успешно включена.
 
-Это не официальный Linux-релиз авторов оригинала. Windows-версия и её исходная документация приведены ниже; утверждения о Windows не описывают гарантии Linux-порта.
+Код установщика: [`linux/install.sh`](linux/install.sh). Только установить, без автоматического запуска:
 
----
-
-# CryVPN Guard AI — чтобы Claude и ChatGPT не забанили за вход без VPN (Windows)
-
-Когда защита включена, **Claude, ChatGPT / Codex и GitHub Copilot** не выходят в интернет мимо VPN —
-ни из своих приложений, ни из VS Code, ни из терминала, ни из браузера.
-Пока VPN не подключился (после включения компьютера, после сна, при обрыве), эти сервисы не работают.
-Подключился VPN — всё работает. **Остальной интернет без VPN работает как обычно.**
-
-Работает с любым VPN-клиентом: CryVPN, incy, Happ, Hiddify, v2rayN и другими — в режиме TUN
-(в режиме системного прокси — приложения и браузер, но не терминал).
-
-## Скачать
-
-- **Windows 10 и 11:** [CryVpn_Guard_AI.exe](https://github.com/CryAdmin/CryGUARD/releases/latest/download/CryVpn_Guard_AI.exe) —
-  запусти, нажми «Установить», в открывшемся окне нажми большую красную кнопку. Всё.
-
-VPN для этого — наш бот в Telegram: [@CryingVPN_bot](https://t.me/CryingVPN_bot).
-
-Код — в папке [`windows/`](windows/), описание — [ниже](#windows).
-Лицензия — [MIT](LICENSE). [Code signing policy](CODE_SIGNING_POLICY.md).
-
-## Частые вопросы
-
-**Почему банят Claude и ChatGPT и как сделать, чтобы не забанили?**
-Anthropic (Claude, Claude Code) и OpenAI (ChatGPT, Codex) не работают в России и некоторых других странах и
-блокируют аккаунты, в которые заходили оттуда. Чаще всего аккаунт «палится» не по злому умыслу, а случайно:
-VPN отвалился после сна, ещё не подключился после включения компьютера, переподключается — а Claude Code,
-расширение VS Code или вкладка ChatGPT в этот момент уже стучатся в сеть с настоящего адреса. CryVPN Guard AI
-закрывает ровно эту дыру: пока VPN не подключён, запросы к Claude, ChatGPT / Codex и Copilot не уходят вообще.
-Гарантии от бана это не даёт — правила сервисов решают сами сервисы, — но убирает самую частую причину.
-
-**Это VPN?** Нет. Это «kill switch» для ИИ: он не заменяет VPN, а не пускает ИИ мимо него. VPN нужен свой —
-подойдёт любой клиент (CryVPN, incy, Happ, Hiddify, v2rayN, Clash, sing-box) в режиме TUN.
-
-**Остальной интернет тоже отключится без VPN?** Нет, по умолчанию закрываются только сервисы ИИ. Если нужно
-наоборот — весь интернет только через VPN, — есть режим `all`.
-
-**Claude Code в терминале и в VS Code тоже защищены?** Да: закрываются сами адреса Claude, ChatGPT и Copilot
-для любой программы — терминала, VS Code, Cursor, браузера, приложений Claude и ChatGPT.
-
-**Бесплатно?** Да, код открыт ([MIT](LICENSE)), без телеметрии и аккаунтов. В окне есть плашка нашего
-VPN-бота — что программа отправляет в сеть, описано в [правилах](CODE_SIGNING_POLICY.md#privacy-policy).
-
-**Mac, Linux, телефон?** Пока только Windows 10 и 11.
-
-## English
-
-**CryVPN Guard AI** is a free open-source AI kill switch for Windows: it helps keep your Claude / ChatGPT account from being banned
-for a login from an unsupported region when the VPN drops. It keeps AI services — Claude, ChatGPT / Codex
-and GitHub Copilot — from being reached outside a VPN. While protection is on and the VPN tunnel is down,
-their addresses (and the Claude apps) are blocked by Windows Filtering Platform filters; the rest of the
-internet keeps working. It works with any VPN client that uses a TUN adapter (CryVPN, incy, Happ,
-Hiddify, v2rayN) and with clients in system-proxy mode.
-
-- Download: [CryVpn_Guard_AI.exe](https://github.com/CryAdmin/CryGUARD/releases/latest/download/CryVpn_Guard_AI.exe) (Windows 10 / 11, x64)
-- Source: [`windows/`](windows/) (Rust), installer: Inno Setup, builds: GitHub Actions
-- License: [MIT](LICENSE) · [Code signing policy](CODE_SIGNING_POLICY.md) (including privacy policy)
-- Uninstall: *Settings → Apps → CryVPN Guard AI* — removes all filters, the service and the files
-
-# Windows
-
-Для Windows 10 и 11: окно **CryVPN Guard AI** с глазом и одной большой кнопкой — **зелёная «ВКЛЮЧЕНО»** /
-**красная «ВЫКЛЮЧЕНО»**, глаз в трее (зелёный — ИИ идёт через VPN, красный — защита включена, а VPN нет,
-серый — защита выключена), автозапуск при входе. Сверху — плашка нашего VPN-бота. Код — в папке [`windows/`](windows/).
-
-## Что блокируется
-
-Два режима, по умолчанию — **«только ИИ»**:
-
-| режим | без VPN нельзя | остальной интернет |
-|---|---|---|
-| `claude` (по умолчанию, «только ИИ») | адреса Claude, ChatGPT / Codex и Copilot — для любой программы; программы Claude целиком; программы из `protect.txt` | работает как обычно, в том числе сам VS Code |
-| `all` | всё, кроме ядра VPN, локальной сети, DHCP, DNS и `allow.txt` | закрыт |
-
-Сменить режим: `cryguard-ctl mode all` или `cryguard-ctl mode claude` (если защита включена, правила
-переставятся сразу). Что сейчас под защитой: `cryguard-ctl apps`.
-
-Какие адреса закрываются:
-
-- сети Anthropic (AS399358, [официальный список](https://platform.claude.com/docs/en/api/ip-addresses) и маршруты):
-  `160.79.104.0/21`, `153.61.208.0/20`, `153.61.224.0/22`, `209.249.57.0/24`, `38.46.212.0/24`, `38.84.152.0/24`,
-  `2607:6bc0::/32`;
-- адреса ChatGPT / Codex и Copilot (у них облачные адреса, которые меняются) — служба узнаёт их по именам
-  напрямую у 1.1.1.1 и 8.8.8.8 раз в 5 минут и копит в `C:\ProgramData\CryGUARD\resolved.txt`
-  (системный DNS под VPN отдаёт подставные адреса). Список имён — `DOMAINS` в `src/ai.rs`.
-
-Программы Claude целиком: Claude для Windows (все .exe в `C:\Program Files\WindowsApps\Claude_*`, папка меняется
-с каждой версией — служба пересматривает её каждые 5 секунд), старый установщик `%LOCALAPPDATA%\AnthropicClaude`,
-Claude Code (`%USERPROFILE%\.local\bin\claude.exe`, встроенный в приложение, в расширении VS Code
-`anthropic.claude-code-*`), любой запущенный `claude.exe`.
-
-## Как это работает
-
-Правила ставятся в сетевой экран самой Windows — **WFP** (Windows Filtering Platform), в свой подслой
-с наивысшим весом. Обычные правила Брандмауэра не годятся: разрешающее правило любой программы (их добавляют
-многие установщики) перебивает запрет. Запрет в своём подслое WFP разрешениями из других подслоёв, включая
-сам Брандмауэр, не перебить.
-
-Через туннельный адаптер VPN (wintun — тип интерфейса 53; его поднимают CryVPN, incy, Happ, Hiddify и др.
-в режиме TUN) и внутри машины можно всегда. В режиме «только ИИ» правила только запрещают: адресам ИИ и
-программам Claude — всё, что идёт не через туннель. Если VPN-клиент работает системным прокси (без туннеля),
-программы ходят к нему внутри машины — это разрешено; окно покажет «VPN работает (прокси)».
-
-В режиме `all` наружу и внутрь (IPv4 и IPv6) разрешено только: туннель, ядро VPN (`incy-worker.exe` находится
-само, другие — в `C:\ProgramData\CryGUARD\allow.txt`), локальная сеть (10/8, 172.16/12, 192.168/16, 169.254/16,
-мультикаст, fe80::/10, fc00::/7, ff00::/8), DHCP, DNS (порт 53), сама машина.
-
-Правила **постоянные** (persistent): Windows хранит их сама, они переживают сон и перезагрузку и действуют
-с запуска сетевого экрана — ещё до входа в систему. Служба `CryGUARD` (от SYSTEM) каждые 5 секунд проверяет,
-что правила на месте и совпадают с найденными программами и адресами, и принимает команды от окна через канал
-`\\.\pipe\CryGUARD`. Поэтому **кнопка работает без запроса прав**. Если служба остановлена или упала,
-правила остаются.
-
-**Ограничения.**
-- ChatGPT и Copilot сидят за Cloudflare и Azure — пока VPN выключен, могут не открыться и редкие сайты
-  на тех же адресах.
-- В режиме системного прокси Claude Code и Codex в терминале без TUN не пойдут (системный прокси они не берут) —
-  защита их не пропустит мимо VPN, но и через VPN они не пойдут; включи в клиенте режим TUN.
-- DNS-запросы Windows делает сама, их защита не трогает.
-
-## Установка
-
-**Обычный способ:** скачай [CryVpn_Guard_AI.exe](https://github.com/CryAdmin/CryGUARD/releases/latest/download/CryVpn_Guard_AI.exe),
-запусти (один раз спросит права администратора), нажми «Установить». Откроется окно — нажми большую красную кнопку.
-Программа пока не подписана сертификатом ([правила подписи](CODE_SIGNING_POLICY.md)), поэтому Windows может показать «Система Windows защитила ваш компьютер» —
-«Подробнее» → «Выполнить в любом случае».
-
-Обновление — так же, поверх: настройки и состояние (включено/выключено) сохраняются, защита на время обновления
-не снимается.
-
-Что ставится:
-
-- `C:\Program Files\CryGUARD\CryVpn_Guard_AI.exe` — окно и глаз в трее;
-- `C:\Program Files\CryGUARD\cryguard-ctl.exe` — служба и команды `on`, `off`, `status`, `mode`, `apps`, `resolve`, `vpn`;
-- служба **CryVPN Guard AI** (`CryGUARD`, LocalSystem, автозапуск, перезапуск при сбое);
-- `C:\ProgramData\CryGUARD\` — отметка «включено», режим, найденные адреса, `protect.txt`, `allow.txt`, журнал `log.txt`
-  (менять может только администратор);
-- автозапуск окна в трее при входе (`HKLM\...\Run`) и ярлык в «Пуске».
-
-**Из исходников** (нужны [Rust](https://rustup.rs) с Visual Studio Build Tools и [Inno Setup 6](https://jrsoftware.org/isdl.php)):
-`windows\build.ps1` собирает `windows\dist\CryVpn_Guard_AI.exe`. Без установщика: `windows\install.ps1`
-(удаление — `uninstall.ps1`).
-
-## Если что-то пошло не так
-
-Выключить защиту **одной командой** (в терминале администратора; если служба работает — можно и без прав):
-
-```powershell
-& "C:\Program Files\CryGUARD\cryguard-ctl.exe" off
+```bash
+curl -fsSL https://raw.githubusercontent.com/DarolCup/CryGUARD/main/linux/install.sh | bash -s -- --no-start
 ```
 
-Если программы уже нет или она не запускается — снять правила по их ключам напрямую:
+После установки:
 
-```powershell
-powershell -ExecutionPolicy Bypass -File "C:\Program Files\CryGUARD\emergency-off.ps1"
+```bash
+cryguard doctor          # зависимости, конфиг, daemon, TUN и наличие трея
+sudo cryguard self-test  # реальные сетевые тесты в отдельном namespace
 ```
 
-(тот же `emergency-off.ps1` лежит в `windows/`).
+## Значок в bar и управление
 
-Удалить полностью: «Параметры» → «Приложения» → **CryVPN Guard AI** → «Удалить» — защита выключится,
-служба, программа, автозапуск и настройки удалятся.
+Значок использует **AppIndicator / StatusNotifier**. Он работает с панелями, поддерживающими этот протокол: Waybar, системным треем KDE Plasma и совместимыми плагинами Xfce и других окружений. Это не привязано к niri. Панель без системного трея не может показать значок; в GNOME нужна поддержка AppIndicator через соответствующее расширение.
 
-## Файлы (`windows/`)
+Открой меню значка правой кнопкой мыши:
 
-- `src/wfp.rs` — правила WFP: что пропускаем, что блокируем;
-- `src/ai.rs` — сети Anthropic, имена ChatGPT / Copilot, программы Claude;
-- `src/dns.rs` — узнать адреса по именам у 1.1.1.1 и 8.8.8.8;
-- `src/clients.rs` — какой VPN-клиент открывать кнопкой;
-- `src/net.rs` — работает ли VPN (туннель или системный прокси);
-- `src/incy.rs` — где искать ядро incy (режим `all`);
-- `src/ipc.rs` — канал между окном и службой, включение и выключение;
-- `src/bin/ctl.rs` — служба, команды терминала и установка службы (`cryguard-ctl.exe`);
-- `src/bin/gui.rs` — окно и трей (`CryVpn_Guard_AI.exe`);
-- `res/` — иконки (рисует `makeicon.py`) и манифест;
-- `installer.iss` — установщик (Inno Setup), `build.ps1` — сборка;
-- `install.ps1`, `uninstall.ps1`, `emergency-off.ps1`.
+| Пункт | Результат |
+| --- | --- |
+| **Включить защиту** | Запускает службы, включает их автозапуск и применяет правила |
+| **Отключить защиту** | Снимает правила; daemon и значок продолжают работать, состояние OFF сохраняется |
+| **Обновить адреса ИИ** | Дополняет DNS-кэш для режима `ai` |
+| **Открыть окно** | Открывает GTK4-окно с настройкой режима |
+| **Полностью остановить и выйти** | Снимает правила, останавливает службы, отключает их автозапуск и автозапуск значка для текущего пользователя, убирает значок |
+| **Скрыть значок** | Закрывает только индикатор; защита остаётся, значок вернётся при следующем входе |
+
+Изменения правил требуют авторизации через polkit. Пакет включает резервный polkit-агент для минимальных сессий; существующий агент окружения не заменяется. После отмены авторизации защита не переключается, ошибка видна в меню.
+
+После полного отключения запустить заново:
+
+```bash
+sudo cryguard start
+cryguard tray
+```
+
+Ручной `cryguard tray` сбрасывает запрет автозапуска значка. Для автозапуска доступны пользовательская служба и XDG Autostart; одновременно несколько значков не создаются.
+
+### niri + Waybar
+
+В существующем `~/.config/waybar/config.jsonc` добавь **`"tray"`** в массив `modules-right` (или `modules-left` / `modules-center`). Например:
+
+```jsonc
+"modules-right": ["tray", "network", "clock"],
+"tray": { "icon-size": 20, "spacing": 8 }
+```
+
+Не заменяй конфиг целиком этим фрагментом. Перезапусти Waybar своим обычным способом. Для базового значка отдельный `custom/cryguard` **не нужен**. Если нужна текстовая индикация рядом со значком, пример есть в [`linux/integrations/`](linux/integrations/).
+
+В niri без systemd-интеграции графической сессии/XDG Autostart добавь на верхний уровень `~/.config/niri/config.kdl`:
+
+```kdl
+spawn-at-startup "cryguard" "tray" "--autostart"
+```
+
+Для окна можно добавить в существующий блок `binds`:
+
+```kdl
+Mod+Shift+G { spawn "cryguard" "gui"; }
+```
+
+### Цвет значка
+
+| Цвет | Значение |
+| --- | --- |
+| Зелёный | Правила недавно проверены, daemon работает и TUN поднят |
+| Красный | Правила включены, TUN отсутствует; объём блокировки зависит от режима |
+| Серый | Защита отключена либо службы остановлены |
+| Жёлтый | Нет свежего подтверждения правил, daemon не работает или ошибка |
+
+Поднятый интерфейс **не доказывает**, что VPN соединён с сервером или имеет нужный внешний IP. Зелёный значок не является проверкой страны подключения.
+
+## Режимы защиты
+
+### `ai` — только известные адреса ИИ
+
+По умолчанию защищаются известные сети и DNS-адреса Claude, ChatGPT / Codex и Copilot. Обычный интернет вне VPN продолжает работать. Адреса обновляются системным резолвером раз в 5 минут и сохраняются между перезагрузками.
+
+**Это выборочная защита с неполным покрытием:** новый IP, иной ответ браузерного DoH и неизвестный домен могут отсутствовать в списке. Некоторые посторонние сайты на общих IP CDN, наоборот, могут блокироваться. Обещать отсутствие всех прямых запросов в этом режиме нельзя.
+
+### `all` — весь исходящий IP-трафик через VPN
+
+Используй этот режим, если нужен запрет прямых соединений ко всем адресам. Сначала разреши транспортные адреса самого VPN-сервера:
+
+```bash
+sudoedit /etc/cryguard/config.toml
+```
+
+Пример — **замени IP/порт/протокол своими из настроек сервера Happ**:
+
+```toml
+wireguard = true
+extra_networks = []
+protected_uids = []
+
+[[endpoints]]
+address = "203.0.113.10"
+port = 443
+protocol = "tcp"
+```
+
+```bash
+sudo cryguard mode all
+sudo cryguard start
+```
+
+Нужен реальный IP транспортного сервера, не адрес подписки и не адрес TUN. Для нескольких серверов добавь несколько блоков `[[endpoints]]`. Разрешение действует для любых приложений к указанному IP/порту/протоколу.
+
+Вне VPN в `all` закрыты в том числе DNS, LAN, SSH и обновления подписок. Остаются loopback, TUN/WireGuard, указанные транспортные адреса и минимальные DHCP/NDP-пакеты. Если клиенту нужен DNS, чтобы узнать IP сервера до подключения, потребуется настроить IP у клиента заранее. Не включай `all` из удалённой SSH-сессии без доступа к локальной консоли.
+
+Возврат: `sudo cryguard mode ai`. Дополнительные сети и ограничения по UID описаны в [техническом руководстве](linux/README.md).
+
+## Что работает в фоне
+
+- **`cryguard.service`** загружает сохранённые правила до `network-pre.target`.
+- **`cryguard-watch.service`** — постоянно работающий daemon: каждые 5 секунд проверяет конфиг и целостность таблицы, восстанавливает удалённые/изменённые правила.
+- **`cryguard-refresh.timer`** обновляет DNS-кэш раз в 5 минут.
+- **`cryguard-tray.service`** — пользовательская служба индикатора, отдельно от сетевой защиты.
+
+Решения по пакетам принимает ядро через **nftables**. Закрытие окна/значка и сбой демона не снимают уже установленные правила. При обрыве TUN и переходе на физический маршрут блокировка не ждёт проверки daemon. После перезагрузки правила восстанавливает системная служба.
+
+Программа не очищает чужой firewall. Если сторонняя программа выполнит полный `flush ruleset`, до восстановления остаётся окно до 5 секунд. Порядок запуска сетевого менеджера и сеть в initramfs также требуют отдельного учёта; настройка строгой зависимости NetworkManager приведена в [руководстве](linux/README.md#загрузка-и-совместимость).
+
+## Проверки и границы совместимости
+
+Цель — Arch-based дистрибутивы с systemd, Python 3.11+, nftables, TUN и актуальными пакетами. Установщик не предназначен для Debian/Ubuntu, Alpine/OpenRC или произвольного Linux. Протокол значка переносим между совместимыми панелями, но не делает установщик универсальным.
+
+Автоматические проверки:
+
+- unit-тесты конфигурации, обработки ошибок, управления службами и полного отключения;
+- реальные nftables/TUN/маршруты в изолированном namespace на CachyOS и в Linux CI;
+- IPv4/IPv6, разрешения VPN-сервера, запрет внешнего DNS в `all`, произвольное имя TUN, переход на прямой маршрут, уже открытый поток;
+- сбой и перезапуск daemon, восстановление правил, сохранение OFF;
+- реальная регистрация AppIndicator и DBusMenu, нажатия меню, отмена авторизации и полный выход в отдельной D-Bus-сессии;
+- сборка Arch-пакета, определения unit-файлов systemd и отдельный CI на актуальном Arch Linux.
+
+Зелёные тесты не означают «100%» для любого VPN/ядра/панели. Полная установка через pacman и запуск системных служб требуют root. Реальное подключение и обрыв **твоего** Happ, выходной IP, перезагрузку и сон нужно дополнительно проверить после установки. Для проверки установленного пакета начни с `cryguard doctor` и `sudo cryguard self-test`; они не отключают твой VPN и не меняют firewall основной сети.
+
+## Команды и восстановление
+
+```bash
+cryguard status                 # состояние защиты, daemon и туннелей
+cryguard doctor                 # диагностика установленной системы
+sudo cryguard self-test         # сетевые тесты установленного пакета в изоляции
+sudo cryguard start             # включить службы и защиту
+sudo cryguard off               # отключить защиту, оставить daemon
+sudo cryguard stop              # снять защиту, остановить и отключить системные службы
+cryguard tray                   # показать значок / восстановить его автозапуск
+cryguard gui                    # открыть окно
+```
+
+`sudo cryguard stop` из терминала останавливает системную часть; уже открытый значок остаётся доступен для повторного включения. Пункт меню **«Полностью остановить и выйти»** дополнительно закрывает значок и отключает его автозапуск для текущего пользователя.
+
+Журнал: `journalctl -u cryguard -u cryguard-watch -u cryguard-refresh -b`.
+
+Если приложение не запускается, в локальной консоли:
+
+```bash
+sudo systemctl disable --now cryguard-watch.service cryguard-refresh.timer cryguard-refresh.service cryguard.service
+sudo nft delete table inet cryguard
+```
+
+При отсутствии таблицы последняя команда сообщит `No such file or directory` — это нормально. **Не используй `nft flush ruleset`**, он удаляет чужие правила. Сохранённое включение после восстановления программы сбрось через `sudo cryguard off`.
+
+Удаление: `sudo cryguard stop`, затем `sudo pacman -Rns cryguard-linux`. Кэш `/var/lib/cryguard` остаётся для переустановки.
+
+## Исходники и лицензия
+
+Linux-код и PKGBUILD находятся в [`linux/`](linux/), тесты — в [`linux/tests/`](linux/tests/), расширенная инструкция — в [`linux/README.md`](linux/README.md). Для ручной установки: клонируй форк, перейди в `CryGUARD/linux`, выполни `makepkg -si`, затем `sudo cryguard start` и `cryguard tray`.
+
+[MIT](LICENSE). Начальные списки сетей/доменов взяты из CryGUARD; атрибуция сохранена в [`linux/THIRD_PARTY_NOTICES.md`](linux/THIRD_PARTY_NOTICES.md). Оригинальный Windows-код сохранён в `windows/`, исходный Windows README — в [архиве](docs/README.windows.upstream.md). Этот форк не является официальным релизом авторов оригинала.
