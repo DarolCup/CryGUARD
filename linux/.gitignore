@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+*.pkg.tar.*
+*.tar.gz
+src/
+pkg/
+.pytest_cache/

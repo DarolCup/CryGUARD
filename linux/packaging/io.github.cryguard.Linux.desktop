@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=CryGuard Linux
+Comment=VPN kill switch for CachyOS and niri
+Exec=cryguard gui
+Icon=security-high-symbolic
+Terminal=false
+Categories=Network;Security;

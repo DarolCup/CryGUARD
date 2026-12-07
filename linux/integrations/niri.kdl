@@ -1,0 +1,8 @@
+// Добавь содержимое binds в УЖЕ существующий блок binds config.kdl.
+binds {
+    Mod+Shift+G { spawn "cryguard" "gui"; }
+}
+// Если Waybar и polkit-агент уже запущены оболочкой/UWSM, второй запуск не нужен.
+// spawn-at-startup "waybar"
+// Пример для пакета polkit-gnome:
+// spawn-at-startup "/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1"

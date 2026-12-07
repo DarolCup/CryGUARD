@@ -1,0 +1,5 @@
+#custom-cryguard { padding: 0 10px; }
+#custom-cryguard.tunnel { color: #a6e3a1; }
+#custom-cryguard.blocked { color: #f38ba8; }
+#custom-cryguard.disabled { color: #9399b2; }
+#custom-cryguard.unknown { color: #f9e2af; }

@@ -1,0 +1,22 @@
+[Unit]
+Description=CryGuard rules integrity monitor
+Requires=cryguard.service
+After=cryguard.service
+
+[Service]
+ExecStart=/usr/bin/cryguard watch
+Restart=always
+RestartSec=2
+StateDirectory=cryguard
+RuntimeDirectory=cryguard
+RuntimeDirectoryPreserve=yes
+UMask=0022
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/cryguard /run/cryguard
+
+[Install]
+WantedBy=multi-user.target

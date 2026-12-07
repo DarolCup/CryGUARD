@@ -1,3 +1,33 @@
+# CryGUARD — Linux / CachyOS + niri
+
+Это **форк [CryAdmin/CryGUARD](https://github.com/CryAdmin/CryGUARD)** с Linux-версией для CachyOS / Arch Linux и niri. История оригинала, Windows-код и его лицензия сохранены. Linux-реализация добавлена в отдельный каталог [`linux/`](linux/).
+
+## Linux
+
+**[Полная инструкция для Linux → linux/README.md](linux/README.md)**
+
+- Happ и любые TUN-интерфейсы распознаются по типу ядра, без настройки имени.
+- nftables: IPv4/IPv6, выборочный режим `ai` и строгий `all`.
+- GTK4 на Wayland, CLI, модуль Waybar и службы systemd.
+- PKGBUILD для установки в CachyOS / Arch Linux.
+
+```bash
+git clone https://github.com/DarolCup/CryGUARD.git
+cd CryGUARD/linux
+sudo pacman -S --needed base-devel python nftables iproute2 gtk4 python-gobject polkit
+makepkg -si
+sudo systemctl enable --now cryguard.service cryguard-watch.service cryguard-refresh.timer
+sudo cryguard refresh
+sudo cryguard on
+cryguard gui
+```
+
+По умолчанию используется `ai`: он блокирует известные адреса сервисов, но не гарантирует покрытие всех меняющихся IP/CDN. Для строгого режима `all` сначала укажи транспортные IP/порты своего VPN-сервера в `/etc/cryguard/config.toml`. Подробности, настройка Happ, niri/Waybar и аварийное отключение — в [Linux README](linux/README.md).
+
+Это не официальный Linux-релиз авторов оригинала. Windows-версия и её исходная документация приведены ниже; утверждения о Windows не описывают гарантии Linux-порта.
+
+---
+
 # CryVPN Guard AI — чтобы Claude и ChatGPT не забанили за вход без VPN (Windows)
 
 Когда защита включена, **Claude, ChatGPT / Codex и GitHub Copilot** не выходят в интернет мимо VPN —

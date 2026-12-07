@@ -1,0 +1,12 @@
+// В существующем config.jsonc добавь "custom/cryguard" в modules-right,
+// а описание модуля ниже — на верхний уровень объекта.
+{
+  "modules-right": ["custom/cryguard"],
+  "custom/cryguard": {
+    "exec": "cryguard waybar",
+    "return-type": "json",
+    "interval": 5,
+    "on-click": "cryguard gui",
+    "tooltip": true
+  }
+}

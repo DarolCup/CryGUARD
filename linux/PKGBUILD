@@ -1,0 +1,24 @@
+# Local package: run makepkg -si in the repository root.
+pkgname=cryguard-linux
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='VPN kill switch for CachyOS, niri and all Linux TUN interfaces'
+arch=('any')
+license=('MIT')
+depends=('python>=3.11' 'nftables' 'iproute2' 'glibc' 'gtk4' 'python-gobject' 'polkit')
+optdepends=('waybar: panel status' 'polkit-gnome: authentication agent for niri')
+backup=('etc/cryguard/config.toml')
+install=packaging/arch/cryguard.install
+source=()
+sha256sums=()
+
+check() {
+  cd "$startdir"
+  make test
+}
+
+package() {
+  cd "$startdir"
+  make DESTDIR="$pkgdir" install
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

@@ -1,0 +1,28 @@
+[Unit]
+Description=CryGuard early VPN kill switch
+Documentation=file:///usr/share/doc/cryguard/README.md
+DefaultDependencies=no
+Wants=network-pre.target
+After=local-fs.target systemd-modules-load.service nftables.service
+Before=network-pre.target shutdown.target
+Conflicts=shutdown.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cryguard apply
+ExecReload=/usr/bin/cryguard apply
+RemainAfterExit=yes
+# No ExecStop: stopping the service must leave the firewall in place.
+StateDirectory=cryguard
+RuntimeDirectory=cryguard
+RuntimeDirectoryPreserve=yes
+UMask=0022
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/cryguard /run/cryguard
+
+[Install]
+WantedBy=multi-user.target

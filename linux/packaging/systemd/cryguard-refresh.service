@@ -1,0 +1,18 @@
+[Unit]
+Description=Refresh CryGuard AI address cache
+After=network-online.target cryguard.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cryguard refresh
+TimeoutStartSec=90
+StateDirectory=cryguard
+RuntimeDirectory=cryguard
+RuntimeDirectoryPreserve=yes
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/cryguard /run/cryguard

@@ -1,0 +1,24 @@
+name: Linux
+on:
+  push:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['linux/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: make test
+      - run: sudo apt-get update && sudo apt-get install -y nftables iproute2
+      - name: Isolated network integration tests
+        run: sudo unshare --net "${pythonLocation}/bin/python3" tests/integration_netns.py
